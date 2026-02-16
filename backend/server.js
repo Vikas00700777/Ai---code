@@ -18,55 +18,25 @@ async function reviewCode(code) {
     body: JSON.stringify({
       model: "llama-3.3-70b-versatile",
       messages: [
-        {
-          role: "system",
-          content: "You are a senior software engineer who reviews code thoroughly and gives clear, actionable feedback."
-        },
-        {
-          role: "user",
-          content: `
-Review the following code and provide:
-- Bugs
-- Improvements
-- Best practices
-- Security issues (if any)
-
-Code:
-${code}
-          `
-        }
+        { role: "system", content: "You are a code reviewer. Format response with emojis: 🐛 Bugs, ⚡ Improvements, ✅ Best Practices, 🔒 Security, 📝 Fixed Code. Be concise." },
+        { role: "user", content: `Review:\n${code}` }
       ],
       temperature: 0.3,
-      max_tokens: 2048,
+      max_tokens: 1500,
     }),
   });
 
-  if (!response.ok) {
-    const err = await response.json();
-    throw new Error(err?.error?.message || `API error: ${response.status}`);
-  }
-
-  const data = await response.json();
-  return data.choices[0].message.content;
+  if (!response.ok) throw new Error(`API error: ${response.status}`);
+  return (await response.json()).choices[0].message.content;
 }
 
 app.post("/review", async (req, res) => {
   try {
-    const { code } = req.body;
-
-    if (!code) {
-      return res.status(400).json({ error: "No code provided" });
-    }
-
-    const review = await reviewCode(code);
-    res.json({ review });
-
+    if (!req.body.code) return res.status(400).json({ error: "No code" });
+    res.json({ review: await reviewCode(req.body.code) });
   } catch (err) {
-    console.error(err);
     res.status(500).json({ error: err.message });
   }
 });
 
-app.listen(process.env.PORT || 5000, () => {
-  console.log("✅ Server running on port 5000 using Groq");
-});
+app.listen(5000, () => console.log("✅ Server running"));
